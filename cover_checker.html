@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PS2 Cover Checker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f1115;
+            --card-bg: #1c1f26;
+            --text-main: #f0f2f5;
+            --text-muted: #9aa0a6;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --danger-bg: rgba(239, 68, 68, 0.2);
+            --border-radius: 12px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            background: rgba(15, 17, 21, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .stats {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .stats span {
+            color: var(--text-main);
+            font-weight: 700;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            background-color: var(--card-bg);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-primary {
+            background-color: var(--accent);
+            border-color: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+            border-color: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: var(--danger-hover);
+        }
+
+        .container {
+            padding: 2rem;
+            flex: 1;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+            position: relative;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .card.rejected {
+            border-color: var(--danger);
+            background-color: var(--danger-bg);
+            opacity: 0.7;
+        }
+
+        .card.rejected .image-container::after {
+            content: "REMOVIDO";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-15deg);
+            background: rgba(239, 68, 68, 0.9);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            font-weight: 900;
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            pointer-events: none;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .image-container {
+            width: 100%;
+            aspect-ratio: 3 / 4;
+            background-color: #111;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover .image-container img {
+            transform: scale(1.05);
+        }
+
+        .card-content {
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .card-title {
+            font-size: 0.85rem;
+            font-weight: 500;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            word-break: break-word;
+            margin: 0;
+            flex: 1;
+        }
+
+        .btn-reject {
+            width: 100%;
+            padding: 0.6rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-reject:hover {
+            background: var(--danger);
+            border-color: var(--danger);
+            color: white;
+        }
+
+        .card.rejected .btn-reject {
+            background: var(--danger);
+            border-color: var(--danger);
+            color: white;
+        }
+
+        .card.rejected .btn-reject:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+            color: var(--text-main);
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 60vh;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 1.5rem;
+            opacity: 0.5;
+        }
+
+        .empty-state h2 {
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+        }
+
+        .loader {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top-color: var(--accent);
+            animation: spin 1s ease-in-out infinite;
+            margin: 2rem auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>PS2 Cover Checker</h1>
+        <div class="header-controls">
+            <div class="stats" id="stats-container" style="display: none;">
+                Total: <span id="stat-total">0</span> | Rejeitados: <span id="stat-rejected" style="color: var(--danger);">0</span>
+            </div>
+            
+            <label for="file-upload" class="btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                Carregar Manifest
+            </label>
+            <input type="file" id="file-upload" accept=".txt">
+
+            <button id="btn-export" class="btn btn-primary" style="display: none;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                Exportar CSV
+            </button>
+        </div>
+    </header>
+
+    <div class="container">
+        <div id="empty-state" class="empty-state">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline points="13 2 13 9 20 9"></polyline></svg>
+            <h2>Nenhum arquivo carregado</h2>
+            <p>Clique em "Carregar Manifest" e selecione o seu arquivo catalog_manifest_ps2.txt</p>
+        </div>
+
+        <div id="loader" class="loader"></div>
+        <div id="grid" class="grid"></div>
+    </div>
+
+    <script>
+        let gamesData = [];
+        let rejectedCount = 0;
+
+        const fileInput = document.getElementById('file-upload');
+        const grid = document.getElementById('grid');
+        const emptyState = document.getElementById('empty-state');
+        const loader = document.getElementById('loader');
+        const statsContainer = document.getElementById('stats-container');
+        const statTotal = document.getElementById('stat-total');
+        const statRejected = document.getElementById('stat-rejected');
+        const btnExport = document.getElementById('btn-export');
+
+        fileInput.addEventListener('change', handleFileSelect);
+        btnExport.addEventListener('click', exportCSV);
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            emptyState.style.display = 'none';
+            grid.innerHTML = '';
+            loader.style.display = 'block';
+            statsContainer.style.display = 'none';
+            btnExport.style.display = 'none';
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const content = e.target.result;
+                processManifest(content);
+            };
+            reader.readAsText(file);
+        }
+
+        function processManifest(content) {
+            gamesData = [];
+            rejectedCount = 0;
+            
+            const lines = content.split('\n');
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line || !line.includes('|')) continue;
+                
+                const parts = line.split('|');
+                const path = parts[0];
+                const url = parts.slice(1).join('|').trim(); // Join rest in case URL has pipes (rare)
+                
+                if (!url) continue;
+
+                // Extrair nome do jogo do path
+                const filename = path.split('/').pop();
+                const title = filename.replace('.chd', '').replace('.iso', '');
+
+                gamesData.push({
+                    id: i,
+                    path: path,
+                    title: title,
+                    url: url,
+                    rejected: false
+                });
+            }
+
+            renderGrid();
+        }
+
+        function renderGrid() {
+            loader.style.display = 'none';
+            grid.innerHTML = '';
+            
+            if (gamesData.length === 0) {
+                emptyState.style.display = 'flex';
+                emptyState.innerHTML = '<h2>Nenhuma imagem encontrada</h2><p>Verifique o formato do arquivo.</p>';
+                return;
+            }
+
+            statsContainer.style.display = 'block';
+            btnExport.style.display = 'inline-flex';
+            updateStats();
+
+            // Usando DocumentFragment para melhor performance de renderização
+            const fragment = document.createDocumentFragment();
+
+            gamesData.forEach(game => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.id = `card-${game.id}`;
+
+                card.innerHTML = `
+                    <div class="image-container">
+                        <img src="${game.url}" alt="${game.title}" loading="lazy" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'100\\' height=\\'100\\'><text x=\\'50%\\' y=\\'50%\\' dominant-baseline=\\'middle\\' text-anchor=\\'middle\\' fill=\\'%23666\\'>Erro ao carregar</text></svg>'">
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title" title="${game.title}">${game.title}</h3>
+                        <button class="btn-reject" onclick="toggleReject(${game.id})">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                            <span class="btn-text">Remover Capa</span>
+                        </button>
+                    </div>
+                `;
+                fragment.appendChild(card);
+            });
+
+            grid.appendChild(fragment);
+        }
+
+        window.toggleReject = function(id) {
+            const game = gamesData.find(g => g.id === id);
+            if (!game) return;
+
+            game.rejected = !game.rejected;
+            
+            const card = document.getElementById(`card-${id}`);
+            const btnText = card.querySelector('.btn-text');
+
+            if (game.rejected) {
+                card.classList.add('rejected');
+                btnText.textContent = 'Desfazer';
+                rejectedCount++;
+            } else {
+                card.classList.remove('rejected');
+                btnText.textContent = 'Remover Capa';
+                rejectedCount--;
+            }
+
+            updateStats();
+        };
+
+        function updateStats() {
+            statTotal.textContent = gamesData.length;
+            statRejected.textContent = rejectedCount;
+        }
+
+        function exportCSV() {
+            const rejectedGames = gamesData.filter(g => g.rejected);
+            
+            if (rejectedGames.length === 0) {
+                alert('Nenhuma capa foi marcada para remoção.');
+                return;
+            }
+
+            // Criar CSV
+            let csvContent = "Game Title,Cover URL,Path\n";
+            
+            rejectedGames.forEach(game => {
+                // Escapar aspas duplas no titulo caso existam
+                const safeTitle = game.title.replace(/"/g, '""');
+                csvContent += `"${safeTitle}","${game.url}","${game.path}"\n`;
+            });
+
+            // Fazer download
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", "capas_rejeitadas_manual.csv");
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>

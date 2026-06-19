@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RetroSystem - Cover Fixer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f1115;
+            --card-bg: #1c1f26;
+            --text-main: #f0f2f5;
+            --text-muted: #9aa0a6;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --success: #10b981;
+            --success-hover: #059669;
+            --border-radius: 12px;
+            --input-bg: #2a2e37;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            background: rgba(15, 17, 21, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #60a5fa, #10b981);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .btn {
+            background-color: var(--card-bg);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-primary {
+            background-color: var(--accent);
+            border-color: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-success {
+            background-color: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: var(--success-hover);
+        }
+
+        select {
+            background-color: var(--input-bg);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0.6rem 1rem;
+            border-radius: 8px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .container {
+            padding: 2rem;
+            flex: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .card-body {
+            padding: 1.25rem;
+            display: flex;
+            gap: 1.25rem;
+            height: 180px;
+        }
+
+        .preview-box {
+            width: 120px;
+            height: 160px;
+            background-color: #111;
+            border-radius: 6px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .preview-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .preview-box .placeholder {
+            color: #333;
+            font-size: 0.7rem;
+            text-align: center;
+            padding: 10px;
+        }
+
+        .card-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .card-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin: 0 0 0.5rem 0;
+            line-height: 1.4;
+            color: var(--text-main);
+        }
+
+        .system-badge {
+            display: inline-block;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent);
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .input-group label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .url-input {
+            background-color: var(--input-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            padding: 0.6rem;
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+            width: 100%;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .url-input:focus {
+            border-color: var(--accent);
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 60vh;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #file-upload {
+            display: none;
+        }
+
+        .stats-text {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-right: 1rem;
+        }
+
+        .stats-text span {
+            color: var(--text-main);
+            font-weight: 700;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>RetroSystem Cover Fixer</h1>
+        <div class="header-controls">
+            <span id="stats" class="stats-text" style="display:none">
+                Itens sem capa: <span id="count-missing">0</span>
+            </span>
+            
+            <select id="system-filter" class="hidden">
+                <option value="all">Todos os Sistemas</option>
+            </select>
+
+            <label for="file-upload" class="btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                Abrir Manifest
+            </label>
+            <input type="file" id="file-upload" accept=".txt">
+
+            <button id="btn-export" class="btn btn-success hidden">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                Exportar Manifest
+            </button>
+        </div>
+    </header>
+
+    <div class="container">
+        <div id="welcome-screen" class="empty-state">
+            <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.3; margin-bottom: 1rem;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            <h2>Fixer de Capas</h2>
+            <p>Carregue o arquivo <code>catalog_manifest.txt</code> para identificar e corrigir itens sem imagem.</p>
+        </div>
+
+        <div id="no-missing-screen" class="empty-state hidden">
+            <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--success); margin-bottom: 1rem;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            <h2>Tudo Certo!</h2>
+            <p>Não foram encontrados itens sem capa para este sistema.</p>
+        </div>
+
+        <div id="items-grid" class="grid"></div>
+    </div>
+
+    <script>
+        let allEntries = []; // Todas as linhas do arquivo original
+        let missingItems = []; // Apenas itens sem capa
+        let mnemonics = new Set();
+
+        const fileInput = document.getElementById('file-upload');
+        const systemFilter = document.getElementById('system-filter');
+        const grid = document.getElementById('items-grid');
+        const btnExport = document.getElementById('btn-export');
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const noMissingScreen = document.getElementById('no-missing-screen');
+        const stats = document.getElementById('stats');
+        const countMissing = document.getElementById('count-missing');
+
+        fileInput.addEventListener('change', handleFileSelect);
+        systemFilter.addEventListener('change', renderGrid);
+        btnExport.addEventListener('click', exportManifest);
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                parseManifest(e.target.result);
+            };
+            reader.readAsText(file);
+        }
+
+        function parseManifest(content) {
+            allEntries = [];
+            missingItems = [];
+            mnemonics.clear();
+            
+            const lines = content.split(/\r?\n/);
+            
+            lines.forEach((line, index) => {
+                const trimmed = line.trim();
+                if (!trimmed) {
+                    allEntries.push({ type: 'empty', content: '' });
+                    return;
+                }
+
+                const parts = trimmed.split('|');
+                const path = parts[0];
+                const url = parts.length > 1 ? parts[1].trim() : '';
+                
+                // Extrair mnemônico (ex: psx, ps2, snes)
+                const pathParts = path.split('/');
+                const mnemonic = pathParts.length > 1 ? pathParts[0] : 'unknown';
+                const filename = pathParts.pop();
+                const gameName = filename.replace(/\.(chd|iso|bin|cue|sfc|smc|nes|gba|gbc|gb|n64|zip|7z|rar)$/i, '');
+
+                const entry = {
+                    type: 'game',
+                    originalIndex: index,
+                    path: path,
+                    mnemonic: mnemonic,
+                    gameName: gameName,
+                    url: url
+                };
+
+                allEntries.push(entry);
+                mnemonics.add(mnemonic);
+
+                if (!url) {
+                    missingItems.push(entry);
+                }
+            });
+
+            // Configurar Filtro
+            systemFilter.innerHTML = '<option value="all">Todos os Sistemas</option>';
+            Array.from(mnemonics).sort().forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.textContent = m.toUpperCase();
+                systemFilter.appendChild(opt);
+            });
+
+            if (mnemonics.size > 1) {
+                systemFilter.classList.remove('hidden');
+            } else {
+                systemFilter.classList.add('hidden');
+            }
+
+            welcomeScreen.classList.add('hidden');
+            btnExport.classList.remove('hidden');
+            stats.style.display = 'inline';
+            
+            renderGrid();
+        }
+
+        function renderGrid() {
+            const filter = systemFilter.value;
+            grid.innerHTML = '';
+            
+            const filtered = missingItems.filter(item => 
+                filter === 'all' || item.mnemonic === filter
+            );
+
+            countMissing.textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                noMissingScreen.classList.remove('hidden');
+                return;
+            }
+
+            noMissingScreen.classList.add('hidden');
+
+            filtered.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-body">
+                        <div class="preview-box" id="preview-${item.originalIndex}">
+                            <div class="placeholder">Aguardando URL...</div>
+                        </div>
+                        <div class="card-content">
+                            <div>
+                                <span class="system-badge">${item.mnemonic}</span>
+                                <h3 class="card-title">${item.gameName}</h3>
+                            </div>
+                            <div class="input-group">
+                                <label>URL da Imagem (Cover 2D)</label>
+                                <input type="text" 
+                                       class="url-input" 
+                                       placeholder="https://..." 
+                                       value="${item.url}"
+                                       oninput="updateUrl(${item.originalIndex}, this.value)">
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+                
+                // Se já tiver valor (talvez colado ou carregado), tenta o preview
+                if (item.url) updateUrl(item.originalIndex, item.url);
+            });
+        }
+
+        window.updateUrl = function(index, value) {
+            const entry = allEntries[index];
+            entry.url = value.trim();
+            
+            const previewBox = document.getElementById(`preview-${index}`);
+            if (!previewBox) return;
+
+            if (!entry.url) {
+                previewBox.innerHTML = '<div class="placeholder">Aguardando URL...</div>';
+                return;
+            }
+
+            previewBox.innerHTML = `<img src="${entry.url}" alt="Preview" onerror="handleImageError(${index})">`;
+        };
+
+        window.handleImageError = function(index) {
+            const previewBox = document.getElementById(`preview-${index}`);
+            if (previewBox) {
+                previewBox.innerHTML = '<div class="placeholder" style="color:var(--danger)">Erro na URL</div>';
+            }
+        };
+
+        function exportManifest() {
+            let output = "";
+            allEntries.forEach(entry => {
+                if (entry.type === 'empty') {
+                    output += "\n";
+                } else {
+                    if (entry.url) {
+                        output += `${entry.path}|${entry.url}\n`;
+                    } else {
+                        output += `${entry.path}\n`;
+                    }
+                }
+            });
+
+            const blob = new Blob([output], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'catalog_manifest_fixed.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>

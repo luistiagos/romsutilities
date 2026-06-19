@@ -1,0 +1,22 @@
+=======================================================
+SUMARIO - 13/06/2026 10:41:09
+=======================================================
+Processados         : 12
+Capas adicionadas   : 0
+Títulos corrigidos  : 0
+Popularidade salva  : 0
+Não encontrados     : 12
+-------------------------------------------------------
+FONTES:
+  arcadedb        : 0
+  libretro        : 0
+  screenscraper   : 0
+  hfsdb           : 0
+  igdb            : 0
+  thegamesdb      : 0
+  hfsplay         : 0
+-------------------------------------------------------
+CSV:
+  Linhas atualizadas: 0
+  Linhas criadas    : 0
+=======================================================

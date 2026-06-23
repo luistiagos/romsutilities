@@ -16,6 +16,7 @@ Options:
     --sourceid    -s   Source ID (integer)
     --url         -u   archive.org, huggingface.co or digitalstoregames.com URL
     --tipo        -t   File extension to filter (chd, zip, rar, 7z, iso, ...)
+    --add              Add new ROMs without removing existing ones
     --manifest         After import, fetch and print the catalog manifest
     --api-base         API base URL (default: https://emuladores.pythonanywhere.com)
     --output      -o   Save CSV to this path instead of a temp file (kept after upload)
@@ -171,6 +172,41 @@ def api_catalog_manifest(api_base: str, mnemonico: str, source_id: int) -> dict:
     )
     with urllib.request.urlopen(req, timeout=60) as resp:
         return json.loads(resp.read().decode())
+
+
+def api_fetch_existing_roms(api_base: str, mnemonico: str, source_id: int) -> list[dict]:
+    endpoint = f"{api_base}/api/roms/fetch_roms_data"
+    payload = json.dumps({
+        "mnemonicos": [{"name": mnemonico, "source_id": source_id}],
+        "check_links": False,
+    }).encode()
+    req = urllib.request.Request(
+        endpoint,
+        data=payload,
+        headers={"Content-Type": "application/json", "User-Agent": "FillFromSource/1.0"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            data = json.loads(resp.read().decode())
+    except urllib.error.HTTPError as e:
+        body = e.read().decode()
+        try:
+            msg = json.loads(body).get("error", body)
+        except Exception:
+            msg = body
+        raise RuntimeError(f"Erro ao buscar ROMs existentes: {msg}") from e
+    return data.get(mnemonico, [])
+
+
+def filter_new_rows(rows: list[dict], existing: list[dict]) -> list[dict]:
+    existing_keys = set()
+    for rom in existing:
+        path = rom.get("path", "") or ""
+        link = rom.get("link", "") or ""
+        if path or link:
+            existing_keys.add((path, link))
+    return [r for r in rows if (r.get("name", ""), r.get("link", "")) not in existing_keys]
 
 
 # ---------------------------------------------------------------------------
@@ -385,6 +421,8 @@ def main():
                         help="URL do archive.org, huggingface.co ou digitalstoregames.com")
     parser.add_argument("--tipo", "-t", required=True,
                         help="Extensão de arquivo (chd, zip, rar, 7z, iso, ...)")
+    parser.add_argument("--add", action="store_true",
+                        help="Adiciona novos ROMs sem remover os existentes")
     parser.add_argument("--manifest", action="store_true",
                         help="Após o import, exibe o catalog manifest do mnemônico")
     parser.add_argument("--api-base", default=DEFAULT_API_BASE,
@@ -427,14 +465,24 @@ def main():
     print(f"Console   : {info.get('console_title')} (console_id={console_id})")
     print(f"ROMs na base para source_id={args.sourceid}: {rom_count}\n")
 
+    existing_roms = None
     if rom_count > 0:
-        print(
-            f"ABORTADO: Já existe coleção para o mnemônico '{mnemonico}' "
-            f"e source_id={args.sourceid} ({rom_count} ROM(s) encontrada(s)).\n"
-            "Use um source_id diferente ou remova os registros existentes antes de importar.",
-            file=sys.stderr,
-        )
-        sys.exit(1)
+        if not args.add:
+            print(
+                f"ABORTADO: Já existe coleção para o mnemônico '{mnemonico}' "
+                f"e source_id={args.sourceid} ({rom_count} ROM(s) encontrada(s)).\n"
+                "Use um source_id diferente ou remova os registros existentes antes de importar, "
+                "ou use --add para adicionar novos ROMs.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        print(f"Coleção existente ({rom_count} ROM(s)). Modo --add: buscando ROMs atuais...")
+        try:
+            existing_roms = api_fetch_existing_roms(args.api_base, mnemonico, args.sourceid)
+        except RuntimeError as e:
+            print(f"ERRO: {e}", file=sys.stderr)
+            sys.exit(1)
+        print(f"  {len(existing_roms)} ROM(s) existente(s) obtida(s) do servidor")
 
     # --- 3. Scrape ---
     url_lower = args.url.lower()
@@ -458,7 +506,19 @@ def main():
 
     print(f"\n{len(rows)} arquivo(s) encontrado(s).")
 
-    # --- 4. Write CSV ---
+    # --- 4. Filter out existing ROMs (--add mode) ---
+    if existing_roms is not None:
+        before = len(rows)
+        rows = filter_new_rows(rows, existing_roms)
+        skipped = before - len(rows)
+        if skipped > 0:
+            print(f"  {skipped} ROM(s) já existente(s) ignorada(s).")
+        if not rows:
+            print("  Nenhuma ROM nova para adicionar. Operação cancelada.")
+            sys.exit(0)
+        print(f"  {len(rows)} ROM(s) nova(s) a serem adicionada(s).")
+
+    # --- 5. Write CSV ---
     keep_csv = args.output is not None
     csv_path = args.output or os.path.join(
         tempfile.gettempdir(), f"fill_{mnemonico}_{args.sourceid}.csv"
@@ -470,7 +530,7 @@ def main():
         print("--no-upload: pulando envio para a base.")
         sys.exit(0)
 
-    # --- 5. Upload ---
+    # --- 6. Upload ---
     print(f"\nEnviando CSV → console_id={console_id}, source_id={args.sourceid}"
           + (" [DRY RUN]" if args.dry_run else "") + "...")
     try:
@@ -486,7 +546,7 @@ def main():
     print("\nResultado do import:")
     print(json.dumps(result, indent=2, ensure_ascii=False))
 
-    # --- 6. Manifest (optional) ---
+    # --- 7. Manifest (optional) ---
     if args.manifest and not args.dry_run:
         print(f"\nBuscando catalog manifest para '{mnemonico}' source_id={args.sourceid}...")
         try:
